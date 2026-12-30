@@ -27,7 +27,7 @@ def transaction(db: Session):
     depth = db.info.get("tx_depth", 0)
     db.info["tx_depth"] = depth + 1
     try:
-        if depth:
+        if depth: # make sure that not committing in inner transactions
             with db.begin_nested():  # an exception rolls back to the savepoint, then propagates
                 yield db
         else:

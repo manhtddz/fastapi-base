@@ -1,21 +1,15 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Query
 
-from app.database import get_db
+from app.api.deps import provide
 from app.schemas.base import PageOut, PageParams
 from app.schemas.user import UserCreate, UserOut, UserUpdate
 from app.services.user import UserService
 
 router = APIRouter(prefix="/users", tags=["users"])
 
-
-def get_service(db: Session = Depends(get_db)) -> UserService:
-    return UserService(db)
-
-
-Service = Annotated[UserService, Depends(get_service)]
+Service = Annotated[UserService, provide(UserService)]
 
 
 @router.get("")
