@@ -1,0 +1,8 @@
+fastapi[standard]==0.169.1
+pydantic-settings==2.16.4
+SQLAlchemy==2.1.10
+alembic==1.20.1
+PyMySQL==1.2.4
+pytest==9.2.0
+boto3==1.45.10
+moto[s3]==5.2.7

@@ -1,0 +1,36 @@
+from typing import Annotated
+
+from fastapi import Depends, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
+
+from app.core.exceptions import UnauthorizedError
+from app.core.security import current_user_id
+from app.database import get_db
+from app.models.user import User
+from app.services.auth import TokenService
+
+# auto_error=False: a missing header comes back as None, so the 401 keeps our own error shape.
+bearer = HTTPBearer(auto_error=False)
+
+
+async def get_auth_user(
+    request: Request,
+    cred: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    db: Annotated[Session, Depends(get_db)],
+) -> User:
+    # async on purpose: it sets current_user_id in the request's own context.
+    # A sync dependency runs in a worker thread on a copy of the context, and the value would be lost.
+    # The DB lookup is blocking, so it goes to the threadpool instead of stalling the event loop.
+    if cred is None:
+        raise UnauthorizedError()
+    found = await run_in_threadpool(TokenService(db).authenticate, cred.credentials)
+    if found is None:
+        raise UnauthorizedError("Invalid or expired token")
+    request.state.token_id, user = found  # for logout, as Sanctum's currentAccessToken()
+    current_user_id.set(user.id)
+    return user
+
+
+CurrentUser = Annotated[User, Depends(get_auth_user)]
